@@ -17,4 +17,5 @@ make gui
 
 On Windows, install SDL2 and GNU Make in an environment such as MSYS2, then run
 `make gui` and launch `build/maze-gui.exe`. The platform-native console game
-remains available with `make console`.
+remains available with `make console`. The prebuilt Windows GUI and its SDL2
+runtime DLL are in the `build` folder.

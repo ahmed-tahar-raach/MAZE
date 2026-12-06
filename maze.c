@@ -248,6 +248,7 @@ int hint(const Maze *m, Point from, Point *next) {
 
 /* =====================  Display  ===================== */
 
+#ifndef MAZE_GUI
 static void show(const Maze *m, const Player *p) {
     for (int i = 0; i < m->rows; i++) {
         for (int j = 0; j < m->cols; j++) {
@@ -260,6 +261,7 @@ static void show(const Maze *m, const Player *p) {
         putchar('\n');
     }
 }
+#endif
 
 /* =====================  Save / load  ===================== */
 
@@ -341,6 +343,7 @@ fail:
 
 /* =====================  Game loop and menu  ===================== */
 
+#ifndef MAZE_GUI
 void play(Game *g) {
     char line[32];
     char msg[80] = "";
@@ -416,3 +419,4 @@ int main(void) {
     }
     return 0;
 }
+#endif

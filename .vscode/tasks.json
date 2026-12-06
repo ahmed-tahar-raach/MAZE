@@ -45,6 +45,22 @@
             ],
             "group": "build",
             "detail": "Build the MAZE application as a 64-bit Windows executable."
+        },
+        {
+            "type": "shell",
+            "label": "Build graphical MAZE (SDL2)",
+            "command": "make",
+            "args": [
+                "gui"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build",
+            "detail": "Build the graphical game using the platform's C compiler and SDL2."
         }
     ],
     "version": "2.0.0"

@@ -11,6 +11,9 @@ typedef struct {
 typedef struct {
     int cell;
     int gridX, gridY, panelX;
+    int sidePanel;
+    int movesY, keysY, sizeY, doorsY;
+    int sizeLabelX, doorsLabelX, sizeValueX, doorsValueX;
     SDL_Rect sizeDown, sizeUp, doorsDown, doorsUp;
     SDL_Rect newGame, undo, showHint, save, resume, quit;
 } Layout;
@@ -69,32 +72,113 @@ static SDL_Rect rectAt(int x, int y, int w, int h) {
     return rect;
 }
 
+static void windowToRenderer(SDL_Window *window, SDL_Renderer *renderer,
+                             int *x, int *y) {
+    int windowWidth, windowHeight, outputWidth, outputHeight;
+    SDL_GetWindowSize(window, &windowWidth, &windowHeight);
+    if (windowWidth <= 0 || windowHeight <= 0
+        || SDL_GetRendererOutputSize(renderer, &outputWidth, &outputHeight) != 0)
+        return;
+    *x = *x * outputWidth / windowWidth;
+    *y = *y * outputHeight / windowHeight;
+}
+
 static int contains(const SDL_Rect *rect, int x, int y) {
     return x >= rect->x && x < rect->x + rect->w
         && y >= rect->y && y < rect->y + rect->h;
 }
 
 static Layout makeLayout(const Game *game, int width, int height) {
-    Layout layout;
-    int availableWidth = width - 48 - 220 - 30;
-    int availableHeight = height - 144;
-    int cellWidth = availableWidth / game->maze.cols;
-    int cellHeight = availableHeight / game->maze.rows;
+    const int margin = 20;
+    const int headerHeight = 82;
+    const int panelWidth = 220;
+    Layout layout = {0};
+    int availableWidth, availableHeight, cellWidth, cellHeight;
+
+    layout.sidePanel = width >= 820 && height >= 520;
+    layout.panelX = layout.sidePanel ? width - margin - panelWidth : margin;
+    availableWidth = layout.sidePanel
+        ? layout.panelX - margin * 2
+        : width - margin * 2;
+    availableHeight = layout.sidePanel
+        ? height - headerHeight - margin
+        : height - headerHeight - 154;
+    if (availableWidth < 1) availableWidth = 1;
+    if (availableHeight < 1) availableHeight = 1;
+
+    cellWidth = availableWidth / game->maze.cols;
+    cellHeight = availableHeight / game->maze.rows;
     layout.cell = cellWidth < cellHeight ? cellWidth : cellHeight;
-    if (layout.cell < 4) layout.cell = 4;
-    layout.gridX = 24;
-    layout.gridY = 120;
-    layout.panelX = layout.gridX + game->maze.cols * layout.cell + 30;
-    layout.sizeDown = rectAt(layout.panelX + 72, 254, 32, 30);
-    layout.sizeUp = rectAt(layout.panelX + 158, 254, 32, 30);
-    layout.doorsDown = rectAt(layout.panelX + 72, 298, 32, 30);
-    layout.doorsUp = rectAt(layout.panelX + 158, 298, 32, 30);
-    layout.newGame = rectAt(layout.panelX, 354, 196, 42);
-    layout.undo = rectAt(layout.panelX, 406, 196, 42);
-    layout.showHint = rectAt(layout.panelX, 458, 196, 42);
-    layout.save = rectAt(layout.panelX, 510, 196, 42);
-    layout.resume = rectAt(layout.panelX, 562, 196, 42);
-    layout.quit = rectAt(layout.panelX, 614, 196, 42);
+    if (layout.cell < 1) layout.cell = 1;
+    if (layout.cell > 24) layout.cell = 24;
+
+    layout.gridX = margin + (availableWidth - game->maze.cols * layout.cell) / 2;
+    layout.gridY = headerHeight
+        + (availableHeight - game->maze.rows * layout.cell) / 2;
+
+    if (layout.sidePanel) {
+        int buttonWidth = (panelWidth - 8) / 2;
+        int buttonHeight = 36;
+        int buttonGap = 8;
+        int buttonY = 292;
+        layout.movesY = 120;
+        layout.keysY = 148;
+        layout.sizeY = 202;
+        layout.doorsY = 244;
+        layout.sizeLabelX = layout.panelX;
+        layout.doorsLabelX = layout.panelX;
+        layout.sizeDown = rectAt(layout.panelX + 66, layout.sizeY - 6, 30, 28);
+        layout.sizeValueX = layout.panelX + 112;
+        layout.sizeUp = rectAt(layout.panelX + 174, layout.sizeY - 6, 30, 28);
+        layout.doorsDown = rectAt(layout.panelX + 66, layout.doorsY - 6, 30, 28);
+        layout.doorsValueX = layout.panelX + 112;
+        layout.doorsUp = rectAt(layout.panelX + 174, layout.doorsY - 6, 30, 28);
+        layout.newGame = rectAt(layout.panelX, buttonY,
+                                buttonWidth, buttonHeight);
+        layout.undo = rectAt(layout.panelX + buttonWidth + buttonGap, buttonY,
+                             buttonWidth, buttonHeight);
+        layout.showHint = rectAt(layout.panelX, buttonY + buttonHeight + buttonGap,
+                                 buttonWidth, buttonHeight);
+        layout.save = rectAt(layout.panelX + buttonWidth + buttonGap,
+                             buttonY + buttonHeight + buttonGap,
+                             buttonWidth, buttonHeight);
+        layout.resume = rectAt(layout.panelX,
+                               buttonY + 2 * (buttonHeight + buttonGap),
+                               buttonWidth, buttonHeight);
+        layout.quit = rectAt(layout.panelX + buttonWidth + buttonGap,
+                             buttonY + 2 * (buttonHeight + buttonGap),
+                             buttonWidth, buttonHeight);
+    } else {
+        int groupWidth = (width - margin * 3) / 2;
+        int buttonWidth = (width - margin * 2 - 16) / 3;
+        int buttonHeight = 32;
+        int firstButtonY = height - 88;
+        int secondButtonY = height - 48;
+        int sizeGroupX = margin;
+        int doorsGroupX = margin * 2 + groupWidth;
+        layout.movesY = 64;
+        layout.keysY = 64;
+        layout.sizeY = height - 132;
+        layout.doorsY = layout.sizeY;
+        layout.sizeLabelX = sizeGroupX;
+        layout.doorsLabelX = doorsGroupX;
+        layout.sizeDown = rectAt(sizeGroupX + 64, layout.sizeY - 6, 28, 28);
+        layout.sizeValueX = sizeGroupX + 101;
+        layout.sizeUp = rectAt(sizeGroupX + 140, layout.sizeY - 6, 28, 28);
+        layout.doorsDown = rectAt(doorsGroupX + 68, layout.doorsY - 6, 28, 28);
+        layout.doorsValueX = doorsGroupX + 105;
+        layout.doorsUp = rectAt(doorsGroupX + 144, layout.doorsY - 6, 28, 28);
+        layout.newGame = rectAt(margin, firstButtonY, buttonWidth, buttonHeight);
+        layout.undo = rectAt(margin + buttonWidth + 8, firstButtonY,
+                             buttonWidth, buttonHeight);
+        layout.showHint = rectAt(margin + 2 * (buttonWidth + 8), firstButtonY,
+                                 buttonWidth, buttonHeight);
+        layout.save = rectAt(margin, secondButtonY, buttonWidth, buttonHeight);
+        layout.resume = rectAt(margin + buttonWidth + 8, secondButtonY,
+                               buttonWidth, buttonHeight);
+        layout.quit = rectAt(margin + 2 * (buttonWidth + 8), secondButtonY,
+                             buttonWidth, buttonHeight);
+    }
     return layout;
 }
 
@@ -110,9 +194,15 @@ static void drawButton(SDL_Renderer *renderer, const SDL_Rect *rect,
     SDL_RenderFillRect(renderer, rect);
     setColor(renderer, 100, 116, 139);
     SDL_RenderDrawRect(renderer, rect);
-    int textWidth = (int)strlen(label) * 12 - 2;
+    int scale = 2;
+    int textWidth = ((int)strlen(label) * 6 - 1) * scale;
+    if (textWidth > rect->w - 8 || 14 > rect->h - 6) {
+        scale = 1;
+        textWidth = (int)strlen(label) * 6 - 1;
+    }
     drawText(renderer, rect->x + (rect->w - textWidth) / 2,
-             rect->y + (rect->h - 14) / 2, label, 2, 248, 250, 252);
+             rect->y + (rect->h - 7 * scale) / 2,
+             label, scale, 248, 250, 252);
 }
 
 static void drawCell(SDL_Renderer *renderer, char ch, SDL_Rect rect) {
@@ -135,26 +225,30 @@ static void drawPlayer(SDL_Renderer *renderer, int cx, int cy, int radius) {
                 SDL_RenderDrawPoint(renderer, cx + x, cy + y);
 }
 
-static void drawGame(SDL_Renderer *renderer, const Game *game, int size,
+static void drawGame(SDL_Window *window, SDL_Renderer *renderer,
+                    const Game *game, int size,
                     int doors, const char *message, Point hintCell) {
     int width, height, mouseX, mouseY;
     SDL_GetRendererOutputSize(renderer, &width, &height);
+    if (width <= 0 || height <= 0) return;
     SDL_GetMouseState(&mouseX, &mouseY);
+    windowToRenderer(window, renderer, &mouseX, &mouseY);
     Layout layout = makeLayout(game, width, height);
 
     setColor(renderer, 15, 23, 42);
     SDL_RenderClear(renderer);
-    drawText(renderer, 26, 28, "MAZE", 4, 248, 250, 252);
-    drawText(renderer, 160, 34, "GUIDE", 2, 148, 163, 184);
-    drawText(renderer, 26, 82, message, 2, 148, 210, 170);
+    drawText(renderer, 20, 14, "MAZE", 3, 248, 250, 252);
+    drawText(renderer, 92, 20, "GUIDE", 2, 148, 163, 184);
+    drawText(renderer, 20, 48, message, 1, 148, 210, 170);
 
     for (int r = 0; r < game->maze.rows; r++)
         for (int c = 0; c < game->maze.cols; c++) {
+            int gap = layout.cell >= 6 ? 1 : 0;
             SDL_Rect cell = {
                 layout.gridX + c * layout.cell,
                 layout.gridY + r * layout.cell,
-                layout.cell - 1,
-                layout.cell - 1
+                layout.cell - gap,
+                layout.cell - gap
             };
             drawCell(renderer, game->maze.g[r][c], cell);
             if (r == hintCell.r && c == hintCell.c) {
@@ -168,27 +262,40 @@ static void drawGame(SDL_Renderer *renderer, const Game *game, int size,
             }
         }
 
+    int playerRadius = (layout.cell - 1) / 2;
+    if (playerRadius > layout.cell / 3) playerRadius = layout.cell / 3;
     drawPlayer(renderer,
                layout.gridX + game->player.pos.c * layout.cell + layout.cell / 2,
                layout.gridY + game->player.pos.r * layout.cell + layout.cell / 2,
-               layout.cell / 3 > 1 ? layout.cell / 3 : 1);
+               playerRadius);
 
-    drawText(renderer, layout.panelX, 132, "STATUS", 2, 148, 163, 184);
     char value[32];
-    snprintf(value, sizeof value, "MOVES: %d", game->player.moves);
-    drawText(renderer, layout.panelX, 168, value, 2, 248, 250, 252);
-    snprintf(value, sizeof value, "KEYS: %d", game->player.keys);
-    drawText(renderer, layout.panelX, 202, value, 2, 248, 250, 252);
+    if (layout.sidePanel) {
+        drawText(renderer, layout.panelX, 92, "STATUS", 2, 148, 163, 184);
+        snprintf(value, sizeof value, "MOVES: %d", game->player.moves);
+        drawText(renderer, layout.panelX, layout.movesY, value, 1, 248, 250, 252);
+        snprintf(value, sizeof value, "KEYS: %d", game->player.keys);
+        drawText(renderer, layout.panelX, layout.keysY, value, 1, 248, 250, 252);
+    } else {
+        snprintf(value, sizeof value, "MOVES: %d", game->player.moves);
+        drawText(renderer, 20, layout.movesY, value, 1, 248, 250, 252);
+        snprintf(value, sizeof value, "KEYS: %d", game->player.keys);
+        drawText(renderer, width / 2, layout.keysY, value, 1, 248, 250, 252);
+    }
 
-    drawText(renderer, layout.panelX, 262, "SIZE", 2, 203, 213, 225);
+    drawText(renderer, layout.sizeLabelX,
+             layout.sizeY, "SIZE", layout.sidePanel ? 2 : 1, 203, 213, 225);
     drawButton(renderer, &layout.sizeDown, "-", mouseX, mouseY, 0);
     snprintf(value, sizeof value, "%d", size);
-    drawText(renderer, layout.panelX + 120, 262, value, 2, 248, 250, 252);
+    drawText(renderer, layout.sizeValueX, layout.sizeY, value, 2, 248, 250, 252);
     drawButton(renderer, &layout.sizeUp, "+", mouseX, mouseY, 0);
-    drawText(renderer, layout.panelX, 306, "DOORS", 2, 203, 213, 225);
+    drawText(renderer, layout.doorsLabelX,
+             layout.doorsY, "DOORS", layout.sidePanel ? 2 : 1,
+             203, 213, 225);
     drawButton(renderer, &layout.doorsDown, "-", mouseX, mouseY, 0);
     snprintf(value, sizeof value, "%d", doors);
-    drawText(renderer, layout.panelX + 120, 306, value, 2, 248, 250, 252);
+    drawText(renderer, layout.doorsValueX, layout.doorsY, value, 2,
+             248, 250, 252);
     drawButton(renderer, &layout.doorsUp, "+", mouseX, mouseY, 0);
 
     drawButton(renderer, &layout.newGame, "NEW GAME", mouseX, mouseY, 1);
@@ -198,14 +305,14 @@ static void drawGame(SDL_Renderer *renderer, const Game *game, int size,
     drawButton(renderer, &layout.resume, "RESUME", mouseX, mouseY, 0);
     drawButton(renderer, &layout.quit, "QUIT", mouseX, mouseY, 0);
 
-    drawText(renderer, layout.panelX, 678, "ARROWS OR ZQSD", 1,
-             148, 163, 184);
-    drawText(renderer, layout.panelX, 694, "U UNDO  H HINT", 1,
-             148, 163, 184);
-    drawText(renderer, layout.panelX, 710, "W SAVE R LOAD", 1,
-             148, 163, 184);
-    drawText(renderer, layout.panelX, 726, "N NEW", 1,
-             148, 163, 184);
+    if (layout.sidePanel) {
+        drawText(renderer, layout.panelX, height - 62, "ARROWS OR ZQSD", 1,
+                 148, 163, 184);
+        drawText(renderer, layout.panelX, height - 46, "U UNDO H HINT", 1,
+                 148, 163, 184);
+        drawText(renderer, layout.panelX, height - 30, "W SAVE R LOAD N NEW", 1,
+                 148, 163, 184);
+    }
     SDL_RenderPresent(renderer);
 }
 
@@ -319,14 +426,14 @@ int main(int argc, char **argv) {
     }
 
     SDL_Window *window = SDL_CreateWindow("MAZE - Labyrinth",
-        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1180, 1000,
+        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1180, 800,
         SDL_WINDOW_RESIZABLE);
     if (!window) {
         fprintf(stderr, "Window creation failed: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
-    SDL_SetWindowMinimumSize(window, 900, 700);
+    SDL_SetWindowMinimumSize(window, 480, 360);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1,
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (!renderer) renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
@@ -360,10 +467,12 @@ int main(int argc, char **argv) {
                     && event.button.button == SDL_BUTTON_LEFT) {
                 int width, height;
                 SDL_GetRendererOutputSize(renderer, &width, &height);
+                int x = event.button.x, y = event.button.y;
+                windowToRenderer(window, renderer, &x, &y);
                 Layout layout = makeLayout(&game, width, height);
                 activateAt(&game, &valid, &size, &doors, &won, &hintCell,
                            message, sizeof message, &layout,
-                           event.button.x, event.button.y, &running);
+                           x, y, &running);
             } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
                 SDL_Keycode key = event.key.keysym.sym;
                 if (key == SDLK_ESCAPE) running = 0;
@@ -391,7 +500,7 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        drawGame(renderer, &game, size, doors, message, hintCell);
+        drawGame(window, renderer, &game, size, doors, message, hintCell);
     }
 
     if (valid) endGame(&game);

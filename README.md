@@ -1,22 +1,74 @@
 # MAZE
 
-## Graphical game
+MAZE includes a C console game and an SDL2 graphical game. The GUI supports
+resizing: the full maze scales to fit, and its controls rearrange on smaller
+windows.
 
-The SDL2 graphical version keeps the existing maze and game logic. Use the
-buttons or the keyboard to move, undo, show a hint, save, or start a new maze.
-Arrow keys or Z/Q/S/D move; U undoes, H shows a hint, W saves, R resumes a
-saved game, and N starts a new game. Maze size and door count are adjustable
-in the window. The resizable window automatically scales the full maze to fit
-and rearranges controls into a compact layout on smaller screens.
+## Linux (Ubuntu/Debian)
 
-Install SDL2 development files, `pkg-config`, and GNU Make, then build and run:
+1. Install the compiler, Make, `pkg-config`, and SDL2 development files:
+
+   ```sh
+   sudo apt update
+   sudo apt install -y build-essential pkg-config libsdl2-dev
+   ```
+
+2. From the project directory, build both versions:
+
+   ```sh
+   make
+   ```
+
+3. Run either game:
+
+   ```sh
+   ./build/maze-gui
+   ./build/maze
+   ```
+
+## Windows (MSYS2 UCRT64)
+
+1. Install [MSYS2](https://www.msys2.org/), then open the **UCRT64** terminal.
+2. Update the MSYS2 packages:
+
+   ```sh
+   pacman -Syu
+   ```
+
+   If the update asks you to close the terminal, reopen UCRT64 and run
+   `pacman -Syu` again.
+3. Install the compiler, Make, `pkg-config`, and SDL2:
+
+   ```sh
+   pacman -S --needed make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-SDL2
+   ```
+
+4. In the UCRT64 terminal, go to the project directory and build both versions:
+
+   ```sh
+   make
+   ```
+
+5. Run either game:
+
+   ```sh
+   ./build/maze-gui.exe
+   ./build/maze.exe
+   ```
+
+The Windows GUI build copies `SDL2.dll` into `build/` so it can find the SDL2
+runtime when launched.
+
+## Build targets
+
+Run these commands from the project directory:
 
 ```sh
-make gui
-./build/maze-gui
+make console  # Build only the console game
+make gui      # Build only the graphical game
+make clean    # Remove generated executables and the copied SDL2.dll
 ```
 
-On Windows, install SDL2 and GNU Make in an environment such as MSYS2, then run
-`make gui` and launch `build/maze-gui.exe`. The platform-native console game
-remains available with `make console`. The prebuilt Windows GUI and its SDL2
-runtime DLL are in the `build` folder.
+The GUI accepts arrow keys or Z/Q/S/D to move, U to undo, H for a hint, W to
+save, R to resume a saved game, and N to start a new game. Maze size and door
+count can also be adjusted with the on-screen controls.

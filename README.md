@@ -4,6 +4,20 @@ MAZE includes a C console game and an SDL2 graphical game. The GUI supports
 resizing: the full maze scales to fit, and its controls rearrange on smaller
 windows.
 
+## Run a prebuilt version
+
+Prebuilt executables are already included in `build/`, so you can play without
+installing a compiler or build tools:
+
+```sh
+./build/maze-gui
+./build/maze
+```
+
+On Windows, run `build/maze-gui.exe` or `build/maze.exe`. The Windows GUI's
+`SDL2.dll` is included in `build/`. The Linux GUI requires the SDL2 runtime
+library; the console game has no SDL2 runtime dependency.
+
 ## Linux (Ubuntu/Debian)
 
 1. Install the compiler, Make, `pkg-config`, and SDL2 development files:

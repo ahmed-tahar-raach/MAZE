@@ -3,10 +3,6 @@
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
-#if !defined(MAZE_GUI) && !defined(_WIN32)
-#include <sys/ioctl.h>
-#include <unistd.h>
-#endif
 #include "maze.h"
 
 static const int DR[4] = {1, 0, -1, 0};
@@ -234,35 +230,13 @@ int hint(const Maze *m, Point from, Point *next) {
 
 #ifndef MAZE_GUI
 static void show(const Maze *m, const Player *p) {
-    int rows = 24, cols = 80;
-#ifndef _WIN32
-    struct winsize size;
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0) {
-        if (size.ws_row > 0) rows = size.ws_row;
-        if (size.ws_col > 0) cols = size.ws_col;
-    }
-#endif
-
-    /* Reserve space for the game status and controls below the maze. */
-    int height = rows > 6 ? rows - 6 : 1;
-    int width = cols > 0 ? cols : 1;
-    if (height > m->rows) height = m->rows;
-    if (width > m->cols) width = m->cols;
-
-    /* Scroll the visible window with the player, keeping it on screen. */
-    int top = p->pos.r - height / 2;
-    int left = p->pos.c - width / 2;
-    if (top < 0) top = 0;
-    if (left < 0) left = 0;
-    if (top + height > m->rows) top = m->rows - height;
-    if (left + width > m->cols) left = m->cols - width;
-
-    for (int i = top; i < top + height; i++) {
-        for (int j = left; j < left + width; j++) {
+    for (int i = 0; i < m->rows; i++) {
+        for (int j = 0; j < m->cols; j++) {
             if (i == p->pos.r && j == p->pos.c)
                 putchar('@');
             else
                 putchar(m->g[i][j]);
+            putchar(' ');
         }
         putchar('\n');
     }

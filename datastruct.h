@@ -3,8 +3,7 @@
 
 #include <stddef.h>
 
-/* ---------- Generic Stack (LIFO, linked list) ---------- */
-struct SNode;                       /* hidden implementation */
+struct SNode;
 typedef struct {
     struct SNode *top;
     size_t elemSize;
@@ -12,15 +11,14 @@ typedef struct {
 } Stack;
 
 void stackInit(Stack *s, size_t elemSize);
-int  stackPush(Stack *s, const void *elem);   /* 1 = ok, 0 = alloc failure */
-int  stackPop(Stack *s, void *out);           /* out may be NULL */
+int  stackPush(Stack *s, const void *elem);
+int  stackPop(Stack *s, void *out);
 int  stackPeek(const Stack *s, void *out);
 int  stackIsEmpty(const Stack *s);
 int  stackSize(const Stack *s);
-void stackToArray(const Stack *s, void *out); /* copies top first */
+void stackToArray(const Stack *s, void *out);
 void stackClear(Stack *s);
 
-/* ---------- Generic Queue (FIFO, linked list) ---------- */
 struct QNode;
 typedef struct {
     struct QNode *front, *rear;
@@ -30,7 +28,7 @@ typedef struct {
 
 void queueInit(Queue *q, size_t elemSize);
 int  enqueue(Queue *q, const void *elem);
-int  dequeue(Queue *q, void *out);            /* out may be NULL */
+int  dequeue(Queue *q, void *out);
 int  queueIsEmpty(const Queue *q);
 void queueClear(Queue *q);
 

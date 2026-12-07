@@ -5,7 +5,6 @@
 struct SNode { struct SNode *next; unsigned char data[]; };
 struct QNode { struct QNode *next; unsigned char data[]; };
 
-/* ---------- Stack ---------- */
 void stackInit(Stack *s, size_t elemSize) {
     s->top = NULL; s->elemSize = elemSize; s->size = 0;
 }
@@ -49,7 +48,6 @@ void stackToArray(const Stack *s, void *out) {
 
 void stackClear(Stack *s) { while (stackPop(s, NULL)); }
 
-/* ---------- Queue ---------- */
 void queueInit(Queue *q, size_t elemSize) {
     q->front = q->rear = NULL; q->elemSize = elemSize; q->size = 0;
 }

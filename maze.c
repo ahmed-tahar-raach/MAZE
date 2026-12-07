@@ -12,8 +12,6 @@ static int inside(const Maze *m, int r, int c) {
     return r >= 0 && r < m->rows && c >= 0 && c < m->cols;
 }
 
-/* =====================  MAZE: memory  ===================== */
-
 void freeMaze(Maze *m) {
     if (!m->g) return;
     for (int i = 0; i < m->rows; i++) free(m->g[i]);
@@ -21,7 +19,6 @@ void freeMaze(Maze *m) {
     m->g = NULL;
 }
 
-/* Allocates a grid filled with walls */
 static int allocGrid(Maze *m, int rows, int cols) {
     m->rows = rows; m->cols = cols;
     m->g = calloc(rows, sizeof(char *));
@@ -35,10 +32,6 @@ static int allocGrid(Maze *m, int rows, int cols) {
     return 1;
 }
 
-/* =====================  MAZE: BFS tools  ===================== */
-
-/* BFS from `from`. Fills par[] (parent of each cell) and vis[] (reached).
-   vis must be zeroed by the caller. If blockDoors, doors count as walls. */
 static int bfs(const Maze *m, Point from, int blockDoors, Point *par, char *vis) {
     int C = m->cols;
     Queue q;
@@ -63,7 +56,6 @@ static int bfs(const Maze *m, Point from, int blockDoors, Point *par, char *vis)
     return 1;
 }
 
-/* Rebuilds the path from -> to using parents. Returns its length (0 if unreachable). */
 static int buildPath(const Maze *m, Point to, const Point *par, const char *vis, Point *path) {
     int C = m->cols, n = 0;
     if (!vis[to.r * C + to.c]) return 0;
@@ -73,10 +65,6 @@ static int buildPath(const Maze *m, Point to, const Point *par, const char *vis,
     return n;
 }
 
-/* =====================  MAZE: generation  ===================== */
-
-/* Recursive backtracker, iterative version with an explicit stack.
-   The result is a "perfect maze": every cell is reachable. */
 static int carve(Maze *m) {
     Stack st;
     Point cur = {1, 1};
@@ -86,16 +74,16 @@ static int carve(Maze *m) {
 
     while (stackPeek(&st, &cur)) {
         int dirs[4], n = 0;
-        for (int d = 0; d < 4; d++) {              /* unvisited cells 2 steps away */
+        for (int d = 0; d < 4; d++) {
             int nr = cur.r + 2 * DR[d], nc = cur.c + 2 * DC[d];
             if (nr > 0 && nr < m->rows - 1 && nc > 0 && nc < m->cols - 1
                 && m->g[nr][nc] == WALL)
                 dirs[n++] = d;
         }
-        if (n == 0) { stackPop(&st, NULL); continue; }   /* dead end: backtrack */
+        if (n == 0) { stackPop(&st, NULL); continue; }
 
         int d = dirs[rand() % n];
-        m->g[cur.r + DR[d]][cur.c + DC[d]] = OPEN;       /* knock the wall down */
+        m->g[cur.r + DR[d]][cur.c + DC[d]] = OPEN;
         Point nx = {cur.r + 2 * DR[d], cur.c + 2 * DC[d]};
         m->g[nx.r][nx.c] = OPEN;
         if (!stackPush(&st, &nx)) { stackClear(&st); return 0; }
@@ -103,8 +91,6 @@ static int carve(Maze *m) {
     return 1;
 }
 
-/* Puts doors on the unique S->E path, then keys in the region reachable
-   from S without crossing a door. Keeps the maze solvable. */
 static int placeDoorsAndKeys(Maze *m, int wanted) {
     int N = m->rows * m->cols, C = m->cols;
     Point *par = malloc(N * sizeof(Point));
@@ -117,12 +103,12 @@ static int placeDoorsAndKeys(Maze *m, int wanted) {
     if (!par || !path || !cand || !vis) goto end;
     if (!bfs(m, m->start, 0, par, vis)) goto end;
     L = buildPath(m, m->exit, par, vis, path);
-    ok = 1;                                     /* from now on, nothing can fail */
+    ok = 1;
 
     if (wanted > MAX_DOORS) wanted = MAX_DOORS;
     if (wanted <= 0 || L < 8) goto end;
 
-    for (int i = 0; i < wanted; i++) {          /* spread the doors along the path */
+    for (int i = 0; i < wanted; i++) {
         int idx = (i + 1) * (L - 1) / (wanted + 1);
         if (idx < 2 || idx >= L - 1 || (nd > 0 && idx <= last)) continue;
         doors[nd++] = path[idx];
@@ -131,7 +117,7 @@ static int placeDoorsAndKeys(Maze *m, int wanted) {
     }
     if (nd == 0) goto end;
 
-    memset(vis, 0, N);                          /* region before the first door */
+    memset(vis, 0, N);
     if (!bfs(m, m->start, 1, par, vis)) {
         for (int j = 0; j < nd; j++) m->g[doors[j].r][doors[j].c] = OPEN;
         goto end;
@@ -140,11 +126,11 @@ static int placeDoorsAndKeys(Maze *m, int wanted) {
         for (int j = 0; j < m->cols; j++)
             if (vis[i * C + j] && m->g[i][j] == OPEN) cand[c++] = (Point){i, j};
 
-    if (c < nd) {                               /* not enough room for the keys */
+    if (c < nd) {
         for (int j = c; j < nd; j++) m->g[doors[j].r][doors[j].c] = OPEN;
         nd = c;
     }
-    for (int k = 0; k < nd; k++) {              /* random key positions */
+    for (int k = 0; k < nd; k++) {
         int j = k + rand() % (c - k);
         Point t = cand[k]; cand[k] = cand[j]; cand[j] = t;
         m->g[cand[k].r][cand[k].c] = KEY;
@@ -159,7 +145,7 @@ int generateMaze(Maze *m, int rows, int cols, int nDoors) {
     if (cols < MIN_SIZE) cols = MIN_SIZE;
     if (rows > MAX_SIZE) rows = MAX_SIZE;
     if (cols > MAX_SIZE) cols = MAX_SIZE;
-    if (rows % 2 == 0) rows--;                  /* sizes must be odd */
+    if (rows % 2 == 0) rows--;
     if (cols % 2 == 0) cols--;
 
     memset(m, 0, sizeof *m);
@@ -174,8 +160,6 @@ int generateMaze(Maze *m, int rows, int cols, int nDoors) {
     if (!placeDoorsAndKeys(m, nDoors)) { freeMaze(m); return 0; }
     return 1;
 }
-
-/* =====================  GAME logic  ===================== */
 
 int newGame(Game *g, int size, int nDoors) {
     memset(g, 0, sizeof *g);
@@ -192,7 +176,6 @@ void endGame(Game *g) {
     freeMaze(&g->maze);
 }
 
-/* returns 1 = moved, 0 = wall / out of bounds, -1 = locked door */
 int movePlayer(Game *g, char dir) {
     Maze *m = &g->maze;
     Player *p = &g->player;
@@ -213,26 +196,25 @@ int movePlayer(Game *g, char dir) {
     Step s = {{nr, nc}, c, p->keys};
     if (!stackPush(&g->history, &s)) return 0;
 
-    if (c == DOOR) { p->keys--; m->g[nr][nc] = OPEN; }   /* door opens */
-    if (c == KEY)  { p->keys++; m->g[nr][nc] = OPEN; }   /* key picked up */
+    if (c == DOOR) { p->keys--; m->g[nr][nc] = OPEN; }
+    if (c == KEY)  { p->keys++; m->g[nr][nc] = OPEN; }
     p->pos = (Point){nr, nc};
     p->moves++;
     return 1;
 }
 
 int undoMove(Game *g) {
-    if (stackSize(&g->history) <= 1) return 0;           /* only the start is left */
+    if (stackSize(&g->history) <= 1) return 0;
     Step s, prev;
     stackPop(&g->history, &s);
     stackPeek(&g->history, &prev);
-    g->maze.g[s.pos.r][s.pos.c] = s.before;              /* restore door / key */
+    g->maze.g[s.pos.r][s.pos.c] = s.before;
     g->player.keys = s.keysBefore;
     g->player.pos = prev.pos;
     g->player.moves--;
     return 1;
 }
 
-/* Next cell on the shortest path from `from` to the exit */
 int hint(const Maze *m, Point from, Point *next) {
     int N = m->rows * m->cols, found = 0;
     Point *par = malloc(N * sizeof(Point));
@@ -245,8 +227,6 @@ int hint(const Maze *m, Point from, Point *next) {
     free(par); free(path); free(vis);
     return found;
 }
-
-/* =====================  Display  ===================== */
 
 #ifndef MAZE_GUI
 static void show(const Maze *m, const Player *p) {
@@ -263,8 +243,6 @@ static void show(const Maze *m, const Player *p) {
 }
 #endif
 
-/* =====================  Save / load  ===================== */
-
 int saveGame(const char *file, const Game *g) {
     FILE *f = fopen(file, "w");
     if (!f) return 0;
@@ -272,7 +250,7 @@ int saveGame(const char *file, const Game *g) {
     int n = stackSize(&g->history);
     Step *arr = malloc(n * sizeof(Step));
     if (!arr) { fclose(f); return 0; }
-    stackToArray(&g->history, arr);                      /* top first */
+    stackToArray(&g->history, arr);
 
     fprintf(f, "%d %d\n", m->rows, m->cols);
     for (int i = 0; i < m->rows; i++) fprintf(f, "%s\n", m->g[i]);
@@ -286,7 +264,6 @@ int saveGame(const char *file, const Game *g) {
     return fclose(f) == 0;
 }
 
-/* Reads "rows cols" + grid. Checks size, symbols, exactly one S and one E. */
 static int readGrid(FILE *f, Maze *m) {
     char buf[256];
     int rows, cols, hasS = 0, hasE = 0;
@@ -329,7 +306,7 @@ int loadGame(const char *file, Game *g) {
                    &arr[i].before, &arr[i].keysBefore) != 4
             || !inside(&g->maze, arr[i].pos.r, arr[i].pos.c)) goto fail;
 
-    for (int i = n - 1; i >= 0; i--)                     /* rebuild the stack */
+    for (int i = n - 1; i >= 0; i--)
         if (!stackPush(&g->history, &arr[i])) goto fail;
     free(arr);
     fclose(f);
@@ -341,15 +318,13 @@ fail:
     return 0;
 }
 
-/* =====================  Game loop and menu  ===================== */
-
 #ifndef MAZE_GUI
 void play(Game *g) {
     char line[32];
     char msg[80] = "";
 
     while (1) {
-        printf("\033[H\033[J");                       /* clear screen, cursor to top-left */
+        printf("\033[H\033[J");
         show(&g->maze, &g->player);
         printf("\n@ you  # wall  D door  K key  S start  E exit\n");
         printf("Keys: %d | Moves: %d\n", g->player.keys, g->player.moves);

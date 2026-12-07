@@ -8,7 +8,6 @@
 #define MAX_DOORS  5
 #define SAVE_FILE  "save.txt"
 
-/* Cell symbols */
 #define WALL   '#'
 #define OPEN   '.'
 #define START  'S'
@@ -19,15 +18,14 @@
 
 typedef struct { int r, c; } Point;
 
-/* One move of the history (enough information to undo it) */
 typedef struct {
-    Point pos;        /* cell entered */
-    char  before;     /* what the cell contained before (door / key / open) */
-    int   keysBefore; /* keys held before the move */
+    Point pos;
+    char  before;
+    int   keysBefore;
 } Step;
 
 typedef struct {
-    char **g;         /* rows x cols grid */
+    char **g;
     int rows, cols;
     Point start, exit;
 } Maze;
@@ -40,14 +38,11 @@ typedef struct {
 typedef struct {
     Maze maze;
     Player player;
-    Stack history;    /* stack of Step */
-             /* 0 = full maze visible (default), N = visibility radius */
+    Stack history;
 } Game;
-/* Maze */
 void freeMaze(Maze *m);
 int  generateMaze(Maze *m, int rows, int cols, int nDoors);
 
-/* Game */
 int  newGame(Game *g, int size, int nDoors);
 void endGame(Game *g);
 int  movePlayer(Game *g, char dir);

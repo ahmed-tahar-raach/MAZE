@@ -97,10 +97,11 @@ static int placeDoorsAndKeys(Maze *m, int wanted) {
     Point *path = malloc(N * sizeof(Point));
     Point *cand = malloc(N * sizeof(Point));
     char *vis = calloc(N, 1);
+    char *previous = calloc(N, 1);
     Point doors[MAX_DOORS];
-    int ok = 0, nd = 0, L = 0, c = 0, last = 0;
+    int ok = 0, nd = 0, L = 0, last = 0;
 
-    if (!par || !path || !cand || !vis) goto end;
+    if (!par || !path || !cand || !vis || !previous) goto end;
     if (!bfs(m, m->start, 0, par, vis)) goto end;
     L = buildPath(m, m->exit, par, vis, path);
     ok = 1;
@@ -117,26 +118,46 @@ static int placeDoorsAndKeys(Maze *m, int wanted) {
     }
     if (nd == 0) goto end;
 
-    memset(vis, 0, N);
-    if (!bfs(m, m->start, 1, par, vis)) {
-        for (int j = 0; j < nd; j++) m->g[doors[j].r][doors[j].c] = OPEN;
-        goto end;
-    }
-    for (int i = 0; i < m->rows; i++)
-        for (int j = 0; j < m->cols; j++)
-            if (vis[i * C + j] && m->g[i][j] == OPEN) cand[c++] = (Point){i, j};
-
-    if (c < nd) {
-        for (int j = c; j < nd; j++) m->g[doors[j].r][doors[j].c] = OPEN;
-        nd = c;
-    }
     for (int k = 0; k < nd; k++) {
-        int j = k + rand() % (c - k);
-        Point t = cand[k]; cand[k] = cand[j]; cand[j] = t;
-        m->g[cand[k].r][cand[k].c] = KEY;
+        if (k > 0) m->g[doors[k - 1].r][doors[k - 1].c] = OPEN;
+        memset(vis, 0, N);
+        if (!bfs(m, m->start, 1, par, vis)) {
+            ok = 0;
+            goto end;
+        }
+
+        int c = 0;
+        for (int i = 0; i < m->rows; i++) {
+            for (int j = 0; j < m->cols; j++) {
+                int idx = i * C + j;
+                int isDoor = 0;
+                for (int d = 0; d < nd; d++)
+                    if (doors[d].r == i && doors[d].c == j) {
+                        isDoor = 1;
+                        break;
+                    }
+                if (vis[idx] && !previous[idx] && !isDoor
+                    && m->g[i][j] == OPEN)
+                    cand[c++] = (Point){i, j};
+            }
+        }
+
+        if (c == 0) {
+            for (int j = k; j < nd; j++)
+                m->g[doors[j].r][doors[j].c] = OPEN;
+            nd = k;
+            break;
+        }
+
+        Point key = cand[rand() % c];
+        m->g[key.r][key.c] = KEY;
+        memcpy(previous, vis, N);
     }
 end:
+    for (int j = 0; j < nd; j++)
+        m->g[doors[j].r][doors[j].c] = DOOR;
     free(par); free(path); free(cand); free(vis);
+    free(previous);
     return ok;
 }
 

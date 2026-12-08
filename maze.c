@@ -215,17 +215,142 @@ int undoMove(Game *g) {
     return 1;
 }
 
-int hint(const Maze *m, Point from, Point *next) {
-    int N = m->rows * m->cols, found = 0;
-    Point *par = malloc(N * sizeof(Point));
-    Point *path = malloc(N * sizeof(Point));
-    char *vis = calloc(N, 1);
-    if (par && path && vis && bfs(m, from, 0, par, vis)) {
-        int L = buildPath(m, m->exit, par, vis, path);
-        if (L >= 2) { *next = path[1]; found = 1; }
+static int encodeHintState(int pos, int N, int keys, int doorStates,
+                           int keyStates, int doorMask, int keyMask) {
+    return ((keys * doorStates + doorMask) * keyStates + keyMask) * N + pos;
+}
+
+int hintWithKeys(const Maze *m, Point from, int keys, Point *next) {
+    int N = m->rows * m->cols;
+    Point doors[MAX_DOORS];
+    Point keyTiles[MAX_DOORS];
+    int doorCount = 0, keyCount = 0;
+
+    for (int r = 0; r < m->rows; r++) {
+        for (int c = 0; c < m->cols; c++) {
+            if (m->g[r][c] == DOOR && doorCount < MAX_DOORS)
+                doors[doorCount++] = (Point){r, c};
+            else if (m->g[r][c] == KEY && keyCount < MAX_DOORS)
+                keyTiles[keyCount++] = (Point){r, c};
+        }
     }
-    free(par); free(path); free(vis);
+
+    if (from.r < 0 || from.r >= m->rows || from.c < 0 || from.c >= m->cols)
+        return 0;
+    if (keys < 0) keys = 0;
+    if (keys > MAX_DOORS) keys = MAX_DOORS;
+
+    int maxKeys = keys + keyCount;
+    if (maxKeys > MAX_DOORS) maxKeys = MAX_DOORS;
+    int doorStates = 1 << doorCount;
+    int keyStates = 1 << keyCount;
+    size_t stateCount = (size_t)(maxKeys + 1) * doorStates * keyStates * N;
+    int *parent = malloc(stateCount * sizeof *parent);
+    int *queue = malloc(stateCount * sizeof *queue);
+    if (!parent || !queue) {
+        free(parent);
+        free(queue);
+        return 0;
+    }
+    for (size_t i = 0; i < stateCount; i++) parent[i] = -2;
+
+    int startPos = from.r * m->cols + from.c;
+    int startState = encodeHintState(startPos, N, keys, doorStates,
+                                     keyStates, 0, 0);
+    parent[startState] = -1;
+    int head = 0, tail = 0, foundState = -1;
+    queue[tail++] = startState;
+
+    while (head < tail) {
+        int state = queue[head++];
+        int pos = state % N;
+        int rest = state / N;
+        int keyMask = rest % keyStates;
+        rest /= keyStates;
+        int doorMask = rest % doorStates;
+        int keyCountNow = rest / doorStates;
+        int r = pos / m->cols, c = pos % m->cols;
+
+        if (r == m->exit.r && c == m->exit.c) {
+            foundState = state;
+            break;
+        }
+
+        for (int d = 0; d < 4; d++) {
+            int nr = r + DR[d], nc = c + DC[d];
+            if (!inside(m, nr, nc)) continue;
+
+            char ch = m->g[nr][nc];
+            if (ch == WALL) continue;
+
+            int nextKeys = keyCountNow;
+            int nextDoorMask = doorMask;
+            int nextKeyMask = keyMask;
+
+            if (ch == DOOR) {
+                int doorIndex = -1;
+                for (int i = 0; i < doorCount; i++)
+                    if (doors[i].r == nr && doors[i].c == nc) {
+                        doorIndex = i;
+                        break;
+                    }
+                if (doorIndex >= 0) {
+                    int doorBit = 1 << doorIndex;
+                    if (!(doorMask & doorBit)) {
+                        if (keyCountNow == 0) continue;
+                        nextKeys--;
+                        nextDoorMask |= doorBit;
+                    }
+                }
+            } else if (ch == KEY) {
+                int keyIndex = -1;
+                for (int i = 0; i < keyCount; i++)
+                    if (keyTiles[i].r == nr && keyTiles[i].c == nc) {
+                        keyIndex = i;
+                        break;
+                    }
+                if (keyIndex >= 0) {
+                    int keyBit = 1 << keyIndex;
+                    if (!(keyMask & keyBit)) {
+                        nextKeys++;
+                        if (nextKeys > maxKeys) nextKeys = maxKeys;
+                        nextKeyMask |= keyBit;
+                    }
+                }
+            }
+
+            int nextState = encodeHintState(nr * m->cols + nc, N,
+                                            nextKeys, doorStates, keyStates,
+                                            nextDoorMask, nextKeyMask);
+            if (parent[nextState] == -2) {
+                parent[nextState] = state;
+                queue[tail++] = nextState;
+            }
+        }
+    }
+
+    int found = 0;
+    if (foundState >= 0 && foundState != startState) {
+        int state = foundState;
+        while (parent[state] != -1) {
+            int previous = parent[state];
+            if (previous == startState) {
+                next->r = state % N / m->cols;
+                next->c = state % N % m->cols;
+                found = 1;
+                break;
+            }
+            state = previous;
+        }
+    }
+
+    free(queue);
+    free(parent);
     return found;
+}
+
+int hint(const Maze *m, Point from, Point *next) {
+    return hintWithKeys(m, from, 0, next);
 }
 
 #ifndef MAZE_GUI
@@ -343,7 +468,7 @@ void play(Game *g) {
         }
         else if (c == 'H') {
             Point nx;
-            if (hint(&g->maze, g->player.pos, &nx))
+            if (hintWithKeys(&g->maze, g->player.pos, g->player.keys, &nx))
                 snprintf(msg, sizeof msg, "Hint: go to row %d, col %d", nx.r, nx.c);
             else
                 strcpy(msg, "No path.");

@@ -336,7 +336,7 @@ static void startNewGame(Game *game, int *valid, int size, int doors,
 
 static void performHint(const Game *game, Point *hintCell,
                         char *message, size_t capacity) {
-    if (hint(&game->maze, game->player.pos, hintCell))
+    if (hintWithKeys(&game->maze, game->player.pos, game->player.keys, hintCell))
         setMessage(message, capacity, "FOLLOW THE GOLD TILE!");
     else
         setMessage(message, capacity, "NO PATH FOUND!");

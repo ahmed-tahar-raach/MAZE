@@ -48,6 +48,7 @@ void endGame(Game *g);
 int  movePlayer(Game *g, char dir);
 int  undoMove(Game *g);
 int  hint(const Maze *m, Point from, Point *next);
+int  hintWithKeys(const Maze *m, Point from, int keys, Point *next);
 int  saveGame(const char *file, const Game *g);
 int  loadGame(const char *file, Game *g);
 void play(Game *g);

@@ -86,3 +86,6 @@ make clean    # Remove generated executables and the copied SDL2.dll
 The GUI accepts arrow keys or Z/Q/S/D to move, U to undo, H for a hint, W to
 save, R to resume a saved game, and N to start a new game. Maze size and door
 count can also be adjusted with the on-screen controls.
+
+Hints use a state-aware shortest-path search that considers collected keys,
+locked and already-opened doors, and uncollected keys.
